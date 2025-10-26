@@ -1,0 +1,226 @@
+{% extends 'customer/base.html' %}
+
+{% block content %}
+<div class="bg-white p-6 sm:p-8 rounded-lg shadow-lg max-w-4xl mx-auto">
+
+    <!-- Header -->
+    <div class="mb-6 pb-4 border-b border-gray-200">
+        <h1 class="text-3xl font-bold text-gray-800">{{ ticket.title }}</h1>
+        <p class="text-lg text-gray-500 font-mono mt-1">Ticket ID: #{{ ticket.tracking_id }}</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        
+        <!-- Left Column: Status Tracker -->
+        <div class="md:col-span-1">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Ticket Status</h2>
+            
+            <div class="relative pl-4">
+                <!-- The vertical line -->
+                <div class="absolute left-4 top-2 bottom-2 w-0.5 bg-gray-200"></div>
+
+                {% comment %} Logic for status levels:
+                    1: raised
+                    2: assigned
+                    3: in_progress / on_hold
+                    4: resolved
+                    5: closed
+                {% endcomment %}
+                
+                <!-- Step 1: Ticket Raised -->
+                {% with step_level=1 ticket_level=1 %}
+                    {% if ticket.status == 'raised' %}{% with ticket_level=1 %}{% endwith %}{% endif %}
+                    {% if ticket.status == 'assigned' %}{% with ticket_level=2 %}{% endwith %}{% endif %}
+                    {% if ticket.status == 'in_progress' or ticket.status == 'on_hold' %}{% with ticket_level=3 %}{% endwith %}{% endif %}
+                    {% if ticket.status == 'resolved' %}{% with ticket_level=4 %}{% endwith %}{% endif %}
+                    {% if ticket.status == 'closed' %}{% with ticket_level=5 %}{% endwith %}{% endif %}
+
+                    <div class="relative mb-6">
+                        <div class="absolute left-0 top-1.5 transform -translate-x-1/2 w-5 h-5 rounded-full z-10 
+                                    bg-green-500 border-4 border-white">
+                        </div>
+                        <div class="pl-8">
+                            <h3 class="font-semibold text-green-600">Ticket Raised</h3>
+                            <p class="text-sm text-gray-500">{{ ticket.created_at|date:"F j, Y, P" }}</p>
+                        </div>
+                    </div>
+
+                <!-- Step 2: Agent Assigned -->
+                <div class="relative mb-6">
+                    <div class="absolute left-0 top-1.5 transform -translate-x-1/2 w-5 h-5 rounded-full z-10 border-4 border-white
+                                {% if ticket_level >= 2 %} bg-green-500 {% else %} bg-gray-300 {% endif %}">
+                    </div>
+                    <div class="pl-8">
+                        <h3 class="font-semibold {% if ticket_level >= 2 %} text-gray-800 {% else %} text-gray-400 {% endif %}">
+                            Agent Assigned
+                        </h3>
+                        {% if ticket.status == 'assigned' %}
+                            <p class="text-sm text-gray-500">Waiting for agent to review.</p>
+                        {% elif ticket_level > 2 %}
+                             <p class="text-sm text-gray-500">Agent {{ ticket.agent_assigned.username|default:' ' }} is on the case.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Step 3: In Progress / On Hold -->
+                <div class="relative mb-6">
+                    <div class="absolute left-0 top-1.5 transform -translate-x-1/2 w-5 h-5 rounded-full z-10 border-4 border-white
+                                {% if ticket.status == 'on_hold' %} bg-yellow-500 
+                                {% elif ticket_level >= 3 %} bg-green-500 
+                                {% else %} bg-gray-300 {% endif %}">
+                    </div>
+                    <div class="pl-8">
+                        <h3 class="font-semibold 
+                                {% if ticket.status == 'on_hold' %} text-yellow-600
+                                {% elif ticket_level >= 3 %} text-gray-800 
+                                {% else %} text-gray-400 {% endif %}">
+                            {% if ticket.status == 'on_hold' %}
+                                On Hold
+                            {% else %}
+                                In Progress
+                            {% endif %}
+                        </h3>
+                        {% if ticket.status == 'on_hold' %}
+                             <p class="text-sm text-gray-500">Work is temporarily paused.</p>
+                        {% elif ticket.status == 'in_progress' %}
+                            <p class="text-sm text-gray-500">Your ticket is actively being worked on.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Step 4: Resolved -->
+                <div class="relative mb-6">
+                    <div class="absolute left-0 top-1.5 transform -translate-x-1/2 w-5 h-5 rounded-full z-10 border-4 border-white
+                                {% if ticket_level >= 4 %} bg-green-500 {% else %} bg-gray-300 {% endif %}">
+                    </div>
+                    <div class="pl-8">
+                        <h3 class="font-semibold {% if ticket_level >= 4 %} text-gray-800 {% else %} text-gray-400 {% endif %}">
+                            Resolved
+                        </h3>
+                        {% if ticket.status == 'resolved' %}
+                            <p class="text-sm text-gray-500">A solution has been provided.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Step 5: Closed -->
+                <div class="relative">
+                    <div class="absolute left-0 top-1.5 transform -translate-x-1/2 w-5 h-5 rounded-full z-10 border-4 border-white
+                                {% if ticket.status == 'closed' %} bg-green-500 {% else %} bg-gray-300 {% endif %}">
+                    </div>
+                    <div class="pl-8">
+                        <h3 class="font-semibold {% if ticket.status == 'closed' %} text-gray-800 {% else %} text-gray-400 {% endif %}">
+                            Closed
+                        </h3>
+                        {% if ticket.status == 'closed' %}
+                            <p class="text-sm text-gray-500">This ticket is closed.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endwith %}
+            </div>
+        </div>
+
+        <!-- Right Column: Details & Communication -->
+        <div class="md:col-span-2">
+            <!-- Ticket Info -->
+            <div class="mb-6">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4">Ticket Details</h2>
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <strong class="block text-gray-500">Priority</strong>
+                        <span class="font-semibold
+                            {% if ticket.priority == 'high' or ticket.priority == 'critical' %} text-red-600
+                            {% elif ticket.priority == 'medium' %} text-yellow-600
+                            {% else %} text-green-600 {% endif %}">
+                            {{ ticket.get_priority_display }}
+                        </span>
+                    </div>
+                    <div>
+                        <strong class="block text-gray-500">Last Updated</strong>
+                        <span>{{ ticket.updated_at|date:"F j, Y, P" }}</span>
+                    </div>
+                    {% if ticket.agent_assigned %}
+                    <div>
+                        <strong class="block text-gray-500">Assigned Agent</strong>
+                        <span>{{ ticket.agent_assigned.username }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-6">
+                 <h2 class="text-xl font-semibold text-gray-700 mb-4">Description</h2>
+                <div class="prose prose-sm max-w-none bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <p>{{ ticket.description|linebreaks }}</p>
+                </div>
+                 {% if ticket.attachment %}
+                    <div class="mt-4">
+                         <a href="{{ ticket.attachment.url }}" target="_blank" class="text-blue-600 hover:underline">
+                            <i class="fas fa-paperclip mr-1"></i> View Attachment
+                         </a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Customer Actions (Close Ticket) -->
+            {% if ticket.status == 'resolved' %}
+            <div class="mb-6 bg-yellow-50 border border-yellow-300 p-4 rounded-lg">
+                <h3 class="font-semibold text-yellow-800">Action Required</h3>
+                <p class="text-sm text-yellow-700 mb-3">Our support team has marked this ticket as "Resolved". If you are satisfied with the solution, please close this ticket.</p>
+                <form action="{% url 'ticket_detail' ticket.id %}" method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="close_ticket">
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg text-sm transition duration-300">
+                        <i class="fas fa-check-circle mr-1"></i> Mark as Closed
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+
+            <!-- Communication History -->
+            <div>
+                <h2 class="text-xl font-semibold text-gray-700 mb-4">Communication</h2>
+                <div class="space-y-4 mb-6">
+                    {% for comment in comments %}
+                        <div class="p-4 rounded-lg 
+                            {% if comment.author.role == 'customer' %} 
+                                bg-blue-50 border-l-4 border-blue-400 
+                            {% else %} 
+                                bg-gray-50 border-l-4 border-gray-400 
+                            {% endif %}">
+                            <div class="flex justify-between items-center text-sm mb-1">
+                                <span class="font-semibold text-gray-700">
+                                    {{ comment.author.username }}
+                                    {% if comment.author.role != 'customer' %}
+                                        <span class="font-normal text-xs bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded-full ml-1">Support</span>
+                                    {% endif %}
+                                </span>
+                                <span class="text-gray-500">{{ comment.created_at|date:"F j, Y, P" }}</span>
+                            </div>
+                            <p class="text-gray-800">{{ comment.content|linebreaks }}</p>
+                        </div>
+                    {% empty %}
+                        <p class="text-gray-500 italic">No public comments yet.</p>
+                    {% endfor %}
+                </div>
+
+                <!-- Add Reply Form -->
+                {% if ticket.status != 'resolved' and ticket.status != 'closed' %}
+                <form action="{% url 'ticket_detail' ticket.id %}" method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_comment">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">Add a Reply</h3>
+                    <textarea name="content" rows="4" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="Type your reply..."></textarea>
+                    <button type="submit" class="mt-3 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                        Submit Reply
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

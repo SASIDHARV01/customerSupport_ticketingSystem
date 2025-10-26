@@ -1,0 +1,59 @@
+# Ignore the virtual environment
+css_venv/
+
+# Ignore Python cache files
+__pycache__/
+*.pyc
+
+# Ignore local database files (if you ever use sqlite)
+db.sqlite3
+*.sqlite3
+
+# Ignore media files (user uploads like profile pics and attachments)
+# These shouldn't be tracked in Git.
+/media/
+
+# Ignore local environment variables (if you use a .env file)
+.env
+.env.*
+
+# Ignore IDE files
+.vscode/
+.idea/
+
+
+### Step 2: Follow These GitHub Commands
+
+Now, open your terminal and make sure you are in your project's root folder (the `support_system` folder).
+
+#### **On the GitHub Website:**
+
+1.  Go to [GitHub.com](https://github.com) and log in.
+2.  Click the **`+`** icon in the top-right corner and select **"New repository"**.
+3.  Give your repository a name (like `customer-support-system`).
+4.  **IMPORTANT:** Do **NOT** check any boxes (like "Add a README file" or "Choose a license"). We want to start with an empty repository.
+5.  Click **"Create repository"**.
+6.  On the next page, GitHub will show you commands. **Copy the URL** from the "…or push an existing repository from the command line" section. It will look like this: `https://github.com/your-username/your-repo-name.git`
+
+#### **In Your Terminal:**
+
+Follow these commands one by one, replacing `<YOUR-GITHUB-URL>` with the URL you just copied.
+
+```bash
+# 1. Initialize a new Git repository in your folder
+git init
+
+# 2. Add ALL files to be tracked (it will use the .gitignore)
+git add .
+
+# 3. Save your project with a commit message
+git commit -m "Initial commit: Complete customer support system"
+
+# 4. Set the main branch name to 'main'
+git branch -M main
+
+# 5. Connect your local folder to your GitHub repository
+git remote add origin <YOUR-GITHUB-URL>
+
+# 6. Push (upload) your code to GitHub!
+git push -u origin main

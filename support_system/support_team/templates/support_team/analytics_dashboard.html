@@ -1,0 +1,174 @@
+{% extends 'support_team/base_staff.html' %}
+
+{% block content %}
+<div class="p-6 md:p-10">
+
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">Analytics Dashboard</h1>
+    
+    <!-- Key Metric Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-lg font-semibold text-gray-600">Avg. Resolution Time</h2>
+            <p class="text-4xl font-bold text-blue-600 mt-2">{{ avg_res_time_formatted }}</p>
+            <p class="text-sm text-gray-500 mt-1">Average time from creation to resolution.</p>
+        </div>
+        <!-- Add more key metrics here if needed -->
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- 1. Ticket Volume (Last 30 Days) -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Ticket Volume (Last 30 Days)</h2>
+            <canvas id="ticketVolumeChart"></canvas>
+        </div>
+
+        <!-- 2. Agent Performance -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Agent Performance (Tickets Closed)</h2>
+            <canvas id="agentPerformanceChart"></canvas>
+        </div>
+
+        <!-- 3. Tickets by Category -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Tickets by Category</h2>
+            <canvas id="categoryChart"></canvas>
+        </div>
+
+        <!-- 4. Tickets by Priority -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Tickets by Priority</h2>
+            <canvas id="priorityChart"></canvas>
+        </div>
+
+    </div>
+</div>
+
+<!-- Load Chart.js from CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // By wrapping the Django template tags in quotes and using JSON.parse(),
+    // we make the JavaScript linter happy and ensure the data is parsed correctly.
+    const dailyLabels = JSON.parse("{{ daily_labels|safe }}");
+    const dailyData = JSON.parse("{{ daily_data|safe }}");
+    
+    const agentLabels = JSON.parse("{{ agent_labels|safe }}");
+    const agentData = JSON.parse("{{ agent_data|safe }}");
+
+    const categoryLabels = JSON.parse("{{ category_labels|safe }}");
+    const categoryData = JSON.parse("{{ category_data|safe }}");
+
+    const priorityLabels = JSON.parse("{{ priority_labels|safe }}");
+    const priorityData = JSON.parse("{{ priority_data|safe }}");
+
+    // 1. Ticket Volume Chart (Line Chart)
+    const ctxVolume = document.getElementById('ticketVolumeChart').getContext('2d');
+    new Chart(ctxVolume, {
+        type: 'line',
+        data: {
+            labels: dailyLabels,
+            datasets: [{
+                label: 'Tickets Created',
+                data: dailyData,
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                fill: true,
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // 2. Agent Performance (Bar Chart)
+    const ctxAgent = document.getElementById('agentPerformanceChart').getContext('2d');
+    new Chart(ctxAgent, {
+        type: 'bar',
+        data: {
+            labels: agentLabels,
+            datasets: [{
+                label: 'Tickets Closed',
+                data: agentData,
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.6)',
+                    'rgba(255, 206, 86, 0.6)',
+                    'rgba(75, 192, 192, 0.6)',
+                    'rgba(153, 102, 255, 0.6)',
+                    'rgba(255, 99, 132, 0.6)',
+                ],
+                borderColor: [
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 206, 86, 1)',
+                    'rgba(75, 192, 192, 1)',
+                    'rgba(153, 102, 255, 1)',
+                    'rgba(255, 99, 132, 1)',
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y', // Makes it a horizontal bar chart
+            responsive: true,
+            scales: {
+                x: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // 3. Category Chart (Doughnut Chart)
+    const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+    new Chart(ctxCategory, {
+        type: 'doughnut',
+        data: {
+            labels: categoryLabels.map(label => label.charAt(0).toUpperCase() + label.slice(1)), // Capitalize
+            datasets: [{
+                label: 'Tickets by Category',
+                data: categoryData,
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.8)',
+                    'rgba(54, 162, 235, 0.8)',
+                    'rgba(255, 206, 86, 0.8)',
+                    'rgba(75, 192, 192, 0.8)',
+                ],
+            }]
+        },
+        options: {
+            responsive: true,
+        }
+    });
+
+    // 4. Priority Chart (Pie Chart)
+    const ctxPriority = document.getElementById('priorityChart').getContext('2d');
+    new Chart(ctxPriority, {
+        type: 'pie',
+        data: {
+            labels: priorityLabels.map(label => label.charAt(0).toUpperCase() + label.slice(1)), // Capitalize
+            datasets: [{
+                label: 'Tickets by Priority',
+                data: priorityData,
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.8)', // Critical/High
+                    'rgba(255, 206, 86, 0.8)', // High/Medium
+                    'rgba(75, 192, 192, 0.8)', // Medium/Low
+                    'rgba(201, 203, 207, 0.8)'  // Low
+                ],
+            }]
+        },
+        options: {
+            responsive: true,
+        }
+    });
+
+</script>
+{% endblock %}
+

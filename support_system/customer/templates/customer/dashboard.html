@@ -1,0 +1,263 @@
+{% extends 'customer/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mx-auto p-4 md:p-6">
+
+    <!-- Header: Greeting & Create Button -->
+    <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Hello, {{ request.user.username }}!</h1>
+            <p class="text-lg text-gray-600 mt-1">Here’s an overview of your support tickets.</p>
+        </div>
+        <a href="{% url 'ticket_create' %}" class="w-full sm:w-auto flex-shrink-0 px-6 py-3 bg-blue-600 text-white text-center font-medium rounded-lg shadow-md hover:bg-blue-700 transition duration-300">
+            Create New Ticket
+        </a>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="summary-card bg-blue-100 p-6 rounded-lg shadow-sm" data-status="">
+            <h2 class="text-xl font-semibold text-blue-800">Total Tickets</h2>
+            <p class="text-4xl font-bold text-blue-900 mt-2">{{ summary.total }}</p>
+        </div>
+        <div class="summary-card bg-yellow-100 p-6 rounded-lg shadow-sm" data-status="in_progress">
+            <h2 class="text-xl font-semibold text-yellow-800">In Progress</h2>
+            <p class="text-4xl font-bold text-yellow-900 mt-2">{{ summary.in_progress }}</p>
+        </div>
+        <div class="summary-card bg-red-100 p-6 rounded-lg shadow-sm" data-status="raised">
+            <h2 class="text-xl font-semibold text-red-800">Needs Attention</h2>
+            <p class="text-4xl font-bold text-red-900 mt-2">{{ summary.needs_attention }}</p>
+        </div>
+        <div class="summary-card bg-green-100 p-6 rounded-lg shadow-sm" data-status="closed">
+            <h2 class="text-xl font-semibold text-green-800">Closed</h2>
+            <p class="text-4xl font-bold text-green-900 mt-2">{{ summary.closed }}</p>
+        </div>
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="bg-white p-4 rounded-lg shadow-md mb-6">
+        <h2 class="text-xl font-semibold mb-4 text-gray-700">Filter Your Tickets</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <!-- Search -->
+            <div class="lg:col-span-2">
+                <label for="searchTickets" class="block text-sm font-medium text-gray-700">Search</label>
+                <input type="text" id="searchTickets" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm" placeholder="Search by Title or Ticket ID" value="{{ search_query }}">
+            </div>
+
+            <!-- Filter by Status -->
+            <div>
+                <label for="statusFilter" class="block text-sm font-medium text-gray-700">Status</label>
+                <select id="statusFilter" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm">
+                    <option value="">All Statuses</option>
+                    {% for value, display_name in status_choices %}
+                        <option value="{{ value }}" {% if value == status_filter %}selected{% endif %}>{{ display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Filter by Priority -->
+            <div>
+                <label for="priorityFilter" class="block text-sm font-medium text-gray-700">Priority</label>
+                <select id="priorityFilter" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm">
+                    <option value="">All Priorities</option>
+                    {% for value, display_name in priority_choices %}
+                        <option value="{{ value }}" {% if value == priority_filter %}selected{% endif %}>{{ display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Filter by Category -->
+            <div>
+                <label for="categoryFilter" class="block text-sm font-medium text-gray-700">Category</label>
+                <select id="categoryFilter" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm">
+                    <option value="">All Categories</option>
+                    {% for value, display_name in category_choices %}
+                        <option value="{{ value }}" {% if value == category_filter %}selected{% endif %}>{{ display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Date Filters -->
+            <div>
+                <label for="fromDate" class="block text-sm font-medium text-gray-700">From Date</label>
+                <input type="date" id="fromDate" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm" value="{{ from_date }}">
+            </div>
+            <div>
+                <label for="toDate" class="block text-sm font-medium text-gray-700">To Date</label>
+                <input type="date" id="toDate" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm" value="{{ to_date }}">
+            </div>
+
+        </div>
+        <div class="mt-4 flex items-center space-x-2">
+            <button id="applyFiltersBtn" class="px-4 py-2 bg-blue-600 text-white rounded-md shadow-sm hover:bg-blue-700">Filter</button>
+            <a href="{% url 'customer_dashboard' %}" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md shadow-sm hover:bg-gray-300">Reset</a>
+        </div>
+    </div>
+
+
+    <!-- Ticket List -->
+    <div class="space-y-6">
+        {% for ticket in tickets %}
+        <div class="bg-white rounded-lg shadow-lg overflow-hidden transition-shadow duration-300 hover:shadow-xl">
+            <div class="p-6">
+                <!-- Card Header -->
+                <div class="flex flex-col sm:flex-row justify-between sm:items-start mb-4">
+                    <div>
+                        <a href="{% url 'ticket_detail' ticket.id %}" class="text-2xl font-bold text-gray-800 hover:text-blue-600 transition-colors">
+                            {{ ticket.title }}
+                        </a>
+                        <p class="text-sm text-gray-500 mt-1">
+                            Ticket ID: <span class="font-mono">{{ ticket.tracking_id }}</span>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-4 mt-3 sm:mt-0 flex-shrink-0">
+                        <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full
+                            {% if ticket.priority == 'critical' %} bg-red-100 text-red-800
+                            {% elif ticket.priority == 'high' %} bg-yellow-100 text-yellow-800
+                            {% elif ticket.priority == 'medium' %} bg-blue-100 text-blue-800
+                            {% else %} bg-gray-100 text-gray-800 {% endif %}">
+                            {{ ticket.get_priority_display }} Priority
+                        </span>
+                        <a href="{% url 'ticket_detail' ticket.id %}" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-md shadow-sm hover:bg-gray-200 text-sm font-medium">
+                            View Details
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Card Body (Timeline) -->
+                <div class="relative pl-6 py-4 border-l-4 border-gray-200">
+                    
+                    <!-- ****** TEMPLATE LOGIC FIXED HERE ****** -->
+                    <!-- Now we use ticket.status_index from the view -->
+                    
+                    <!-- Step 1: Ticket Raised -->
+                    <div class="mb-6 relative">
+                        <div class="absolute -left-[30px] top-1 w-4 h-4 rounded-full bg-blue-500 shadow-lg"></div>
+                        <h4 class="font-semibold text-gray-800">Ticket Raised</h4>
+                        <p class="text-sm text-gray-500">{{ ticket.created_at|date:"M d, Y, P" }}</p>
+                    </div>
+                    
+                    <!-- Step 2: Agent Assigned -->
+                    <div class="mb-6 relative">
+                        <div class="absolute -left-[30px] top-1 w-4 h-4 rounded-full {% if ticket.status_index >= 1 %}bg-blue-500 shadow-lg{% else %}bg-gray-300{% endif %}"></div>
+                        <h4 class="font-semibold {% if ticket.status_index >= 1 %}text-gray-800{% else %}text-gray-400{% endif %}">Agent Assigned</h4>
+                        {% if ticket.status == 'assigned' or ticket.status_index > 1 %}
+                        <p class="text-sm text-gray-500">Assigned to {{ ticket.agent_assigned.username|default:"an agent" }}</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Step 3: In Progress -->
+                    <div class="mb-6 relative">
+                        <div class="absolute -left-[30px] top-1 w-4 h-4 rounded-full {% if ticket.status_index >= 2 %}bg-blue-500 shadow-lg{% else %}bg-gray-300{% endif %}"></div>
+                        <h4 class="font-semibold {% if ticket.status_index >= 2 %}text-gray-800{% else %}text-gray-400{% endif %}">In Progress</h4>
+                        {% if ticket.status == 'in_progress' %}
+                        <p class="text-sm text-gray-500">Your ticket is actively being worked on.</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Step 4: On Hold (Conditional) -->
+                    {% if ticket.status == 'on_hold' %}
+                    <div class="mb-6 relative">
+                        <div class="absolute -left-[30px] top-1 w-4 h-4 rounded-full bg-yellow-500 shadow-lg"></div>
+                        <h4 class="font-semibold text-yellow-800">On Hold</h4>
+                        <p class="text-sm text-gray-500">Your ticket is temporarily on hold. We'll be back soon.</p>
+                    </div>
+                    {% endif %}
+
+                    <!-- Step 5: Resolved -->
+                    <div class="mb-6 relative">
+                        <div class="absolute -left-[30px] top-1 w-4 h-4 rounded-full {% if ticket.status_index >= 4 %}bg-green-500 shadow-lg{% else %}bg-gray-300{% endif %}"></div>
+                        <h4 class="font-semibold {% if ticket.status_index >= 4 %}text-gray-800{% else %}text-gray-400{% endif %}">Resolved</h4>
+                        {% if ticket.status == 'resolved' %}
+                        <p class="text-sm text-gray-500">Our team has resolved the issue. Please confirm and close.</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Step 6: Closed -->
+                    <div class="relative">
+                        <div class="absolute -left-[30px] top-1 w-4 h-4 rounded-full {% if ticket.status_index == 5 %}bg-green-500 shadow-lg{% else %}bg-gray-300{% endif %}"></div>
+                        <h4 class="font-semibold {% if ticket.status_index == 5 %}text-gray-800{% else %}text-gray-400{% endif %}">Closed</h4>
+                        {% if ticket.status == 'closed' %}
+                        <p class="text-sm text-gray-500">This ticket was closed on {{ ticket.updated_at|date:"M d, Y" }}.</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- **************************************** -->
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="bg-white rounded-lg shadow-lg p-12 text-center">
+            <h2 class="text-2xl font-semibold text-gray-700">No tickets found!</h2>
+            <p class="text-gray-500 mt-2">No tickets match your current filters. Try resetting them!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- JS: Filters -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get all filter elements
+    const statusFilter = document.getElementById('statusFilter');
+    const priorityFilter = document.getElementById('priorityFilter');
+    const categoryFilter = document.getElementById('categoryFilter'); // New filter
+    const fromDate = document.getElementById('fromDate');
+    const toDate = document.getElementById('toDate');
+    const searchTickets = document.getElementById('searchTickets');
+    const applyFiltersBtn = document.getElementById('applyFiltersBtn');
+
+    // Get summary card elements
+    const summaryCards = document.querySelectorAll('.summary-card');
+
+    // Function to apply all filters and reload the page
+    function applyFilters() {
+        const params = new URLSearchParams();
+        
+        if(statusFilter.value) params.set('status', statusFilter.value);
+        if(priorityFilter.value) params.set('priority', priorityFilter.value);
+        if(categoryFilter.value) params.set('category', categoryFilter.value); // New filter
+        if(fromDate.value) params.set('from_date', fromDate.value);
+        if(toDate.value) params.set('to_date', toDate.value);
+        if(searchTickets.value) params.set('search', searchTickets.value);
+        
+        // Build the new URL and navigate
+        window.location.search = params.toString();
+    }
+
+    // Add event listener to the "Filter" button
+    applyFiltersBtn.addEventListener('click', applyFilters);
+
+    // Optional: make search box apply on "Enter" key
+    searchTickets.addEventListener('keyup', function(event) {
+        if (event.key === 'Enter') {
+            applyFilters();
+        }
+    });
+
+    // Add event listeners to summary cards
+    summaryCards.forEach(card => {
+        card.style.cursor = 'pointer'; // Make them look clickable
+        card.addEventListener('click', () => {
+            const status = card.dataset.status;
+            
+            // Special handling for summary cards
+            if (status == 'raised') {
+                // "Needs Attention" card should show 'raised'
+                statusFilter.value = 'raised';
+            } else if (status == 'in_progress') {
+                statusFilter.value = 'in_progress';
+            } else if (status == 'closed') {
+                statusFilter.value = 'closed';
+            } else {
+                statusFilter.value = ''; // "Total" card clears status
+            }
+            
+            applyFilters();
+        });
+    });
+});
+</script>
+{% endblock %}

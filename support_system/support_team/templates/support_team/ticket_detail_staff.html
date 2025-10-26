@@ -1,0 +1,153 @@
+{% extends 'support_team/base_staff.html' %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <!-- Left Column: Ticket Info & Comments -->
+    <div class="lg:col-span-2 space-y-6">
+        
+        <!-- Ticket Details Card -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">{{ ticket.title }}</h1>
+                    <p class="text-sm text-gray-500 font-mono">#{{ ticket.tracking_id }}</p>
+                </div>
+                <span class="px-3 py-1 text-sm font-semibold rounded-full
+                    {% if ticket.status == 'raised' %} bg-blue-100 text-blue-800
+                    {% elif ticket.status == 'in_progress' or ticket.status == 'assigned' %} bg-purple-100 text-purple-800
+                    {% elif ticket.status == 'resolved' or ticket.status == 'closed' %} bg-gray-200 text-gray-800
+                    {% else %} bg-gray-100 text-gray-700 {% endif %}">
+                    {{ ticket.get_status_display }}
+                </span>
+            </div>
+
+            <div class="prose max-w-none bg-gray-50 p-4 rounded-lg border border-gray-200 mb-6">
+                <p>{{ ticket.description|linebreaks }}</p>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                    <strong class="block text-gray-500">Customer</strong>
+                    <span>{{ ticket.customer.user.username }} ({{ ticket.customer.user.email }})</span>
+                </div>
+                <div>
+                    <strong class="block text-gray-500">Priority</strong>
+                     <span class="font-semibold
+                        {% if ticket.priority == 'high' or ticket.priority == 'critical' %} text-red-600
+                        {% elif ticket.priority == 'medium' %} text-yellow-600
+                        {% else %} text-green-600 {% endif %}">
+                        {{ ticket.get_priority_display }}
+                    </span>
+                </div>
+                <div>
+                    <strong class="block text-gray-500">Created On</strong>
+                    <span>{{ ticket.created_at|date:"F j, Y, P" }}</span>
+                </div>
+                 <div>
+                    <strong class="block text-gray-500">Assigned Agent</strong>
+                    <span>
+                        {% if ticket.agent_assigned %}
+                            {{ ticket.agent_assigned.username }}
+                        {% else %}
+                            <span class="text-gray-400 italic">Unassigned</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            {% if ticket.attachment %}
+                <div class="mt-4">
+                     <a href="{{ ticket.attachment.url }}" target="_blank" class="text-blue-600 hover:underline">
+                        <i class="fas fa-paperclip mr-1"></i> View Attachment
+                     </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Comments / History -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">History & Communication</h2>
+            <div class="space-y-4">
+                {% for comment in comments %}
+                    <div class="p-4 rounded-lg {% if comment.note_type == 'internal' %} bg-yellow-50 border-l-4 border-yellow-400 {% else %} bg-blue-50 border-l-4 border-blue-400 {% endif %}">
+                        <div class="flex justify-between items-center text-sm mb-1">
+                            <span class="font-semibold text-gray-700">
+                                {% if comment.note_type == 'internal' %}
+                                    <i class="fas fa-lock text-yellow-600 mr-2"></i>Internal Note by
+                                {% endif %}
+                                {{ comment.author.username }}
+                            </span>
+                            <span class="text-gray-500">{{ comment.created_at|date:"F j, Y, P" }}</span>
+                        </div>
+                        <p class="text-gray-800">{{ comment.content|linebreaks }}</p>
+                    </div>
+                {% empty %}
+                    <p class="text-gray-500 italic">No comments or notes yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Right Column: Actions -->
+    <div class="lg:col-span-1 space-y-6">
+        
+        <!-- Assign Agent Card (Admin Only) -->
+        {% if request.user.role == 'admin' %}
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Assign Agent</h2>
+            <form action="{% url 'assign_ticket' ticket.id %}" method="POST">
+                {% csrf_token %}
+                <select name="agent_id" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">-- Select an Agent --</option>
+                    {% for agent in agents %}
+                        <option value="{{ agent.id }}" {% if ticket.agent_assigned.id == agent.id %}selected{% endif %}>
+                            {{ agent.username }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                    Assign
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- Update Status Card -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Update Status</h2>
+            <form action="{% url 'update_ticket_status' ticket.id %}" method="POST">
+                {% csrf_token %}
+                <select name="status" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    {% for value, display in status_choices %}
+                         <option value="{{ value }}" {% if ticket.status == value %}selected{% endif %}>{{ display }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="mt-4 w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                    Update Status
+                </button>
+            </form>
+        </div>
+
+        <!-- Add Reply/Note Card -->
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Add Reply or Note</h2>
+            <form action="{% url 'add_ticket_comment' ticket.id %}" method="POST">
+                {% csrf_token %}
+                <textarea name="content" rows="5" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Type your reply or internal note here..."></textarea>
+                <div class="mt-2">
+                    <select name="note_type" class="w-full p-2 border border-gray-300 rounded-md">
+                        <option value="public">Public Reply (Visible to Customer)</option>
+                        <option value="internal">Internal Note (Staff Only)</option>
+                    </select>
+                </div>
+                <button type="submit" class="mt-4 w-full bg-gray-700 hover:bg-gray-800 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                    Submit
+                </button>
+            </form>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

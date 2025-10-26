@@ -1,0 +1,73 @@
+{% extends 'customer/base.html' %}
+
+{% block content %}
+<div class="bg-white p-8 rounded-lg shadow-lg max-w-2xl mx-auto">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">Create a New Support Ticket</h1>
+
+    <!-- Add enctype="multipart/form-data" to allow file uploads -->
+    <form action="{% url 'ticket_create' %}" method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="space-y-4">
+            <!-- Title Field -->
+            <div>
+                <label for="title" class="block text-sm font-medium text-gray-700">Subject / Title</label>
+                <input type="text" name="title" id="title" class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., My internet is not working" required>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <!-- ****** NEW CATEGORY FIELD ****** -->
+                <div>
+                    <label for="category" class="block text-sm font-medium text-gray-700">Category</label>
+                    <select name="category" id="category" class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                        <!-- Loop through the choices from views.py -->
+                        {% for value, display_name in category_choices %}
+                            <option value="{{ value }}" {% if value == 'general' %}selected{% endif %}>{{ display_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <!-- ************************************ -->
+
+                <!-- Priority Field (Now dynamic) -->
+                <div>
+                    <label for="priority" class="block text-sm font-medium text-gray-700">Priority</label>
+                    <select name="priority" id="priority" class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                        <!-- Loop through the choices from views.py -->
+                        {% for value, display_name in priority_choices %}
+                             <option value="{{ value }}" {% if value == 'medium' %}selected{% endif %}>{{ display_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Description Field -->
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
+                <textarea name="description" id="description" rows="6" class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="Please provide as much detail as possible..." required></textarea>
+            </div>
+            
+            <!-- ****** NEW ATTACHMENT FIELD ****** -->
+            <div>
+                <label for="attachment" class="block text-sm font-medium text-gray-700">Attachment (Optional)</label>
+                <input type="file" name="attachment" id="attachment" class="mt-1 block w-full text-sm text-gray-500
+                    file:mr-4 file:py-2 file:px-4
+                    file:rounded-full file:border-0
+                    file:text-sm file:font-semibold
+                    file:bg-blue-50 file:text-blue-700
+                    hover:file:bg-blue-100">
+            </div>
+            <!-- ************************************* -->
+
+
+            <!-- Submit Button -->
+            <div>
+                <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-lg font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-300">
+                    Submit Ticket
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

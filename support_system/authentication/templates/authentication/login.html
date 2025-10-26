@@ -1,0 +1,65 @@
+{% extends 'authentication/base.html' %}
+{% load static %}
+
+{% block title %}Login - Customer Support{% endblock %}
+
+{% block content %}
+<div>
+    <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
+        Sign in to your account
+    </h2>
+    <p class="mt-2 text-center text-sm text-gray-600">
+        Or
+        <a href="{% url 'register' %}" class="font-medium text-blue-600 hover:text-blue-500">
+            register for a new account
+        </a>
+    </p>
+</div>
+
+<form class="mt-8 space-y-6 bg-white p-8 shadow-lg rounded-lg" method="post">
+    {% csrf_token %}
+    
+    <!-- Display Non-Field Errors -->
+    {% if form.non_field_errors %}
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+            <strong class="font-bold">Error!</strong>
+            {% for error in form.non_field_errors %}
+                <span class="block sm:inline">{{ error }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="rounded-md shadow-sm -space-y-px">
+        <!-- Username Field -->
+        <div>
+            <label for="id_username" class="sr-only">Username</label>
+            <input id="id_username" name="username" type="text" autocomplete="username" required 
+                   class="appearance-none rounded-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm
+                          {% if form.username.errors %} border-red-500 {% endif %}" 
+                   placeholder="Username">
+            {% if form.username.errors %}
+                <p class="text-red-500 text-xs italic mt-1">{{ form.username.errors|first }}</p>
+            {% endif %}
+        </div>
+        
+        <!-- Password Field -->
+        <div>
+            <label for="id_password" class="sr-only">Password</label>
+            <input id="id_password" name="password" type="password" autocomplete="current-password" required 
+                   class="appearance-none rounded-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm
+                          {% if form.password.errors %} border-red-500 {% endif %}" 
+                   placeholder="Password">
+            {% if form.password.errors %}
+                <p class="text-red-500 text-xs italic mt-1">{{ form.password.errors|first }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <button type="submit" 
+                class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-lg font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-300">
+            Sign in
+        </button>
+    </div>
+</form>
+{% endblock %}
